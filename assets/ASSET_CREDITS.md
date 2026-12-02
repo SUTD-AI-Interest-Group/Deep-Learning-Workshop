@@ -55,3 +55,7 @@ These are decorative scenery, not dataset samples or model outputs. Full generat
 ## Application font
 
 The Streamlit app bundles [Press Start 2P](https://github.com/google/fonts/tree/main/ofl/pressstart2p) from Google Fonts. Its SIL Open Font License is included in [fonts/OFL.txt](fonts/OFL.txt). The app reuses `background_camera.png` from the slide artwork.
+
+## Club logo
+
+`sutd-ai-logo.png` is the SUTD AI Interest Group logo supplied by the club. The original artwork, colours, proportions and transparency are preserved.

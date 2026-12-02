@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/sutd-ai-logo.png" alt="SUTD AI Interest Group" width="112"></p>
+
 <p align="center"><img src="assets/railway.png" alt="A quiet coastal railway, illustrated in a Japanese travel-poster style" width="900"></p>
 
 # Image classification with PyTorch

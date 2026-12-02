@@ -10,9 +10,10 @@ from inference import load_image_upload, load_model_upload
 
 
 ROOT = Path(__file__).resolve().parent
-st.set_page_config(page_title='SUTD AI · Image classifier', page_icon='🚃', layout='wide')
+st.set_page_config(page_title='SUTD AI · Image classifier', page_icon=str(ROOT / 'assets/sutd-ai-logo.png'), layout='wide')
 font = base64.b64encode((ROOT / 'assets/fonts/PressStart2P-Regular.ttf').read_bytes()).decode()
 art = base64.b64encode((ROOT / 'assets/background_camera.png').read_bytes()).decode()
+logo = base64.b64encode((ROOT / 'assets/sutd-ai-logo.png').read_bytes()).decode()
 st.markdown('''
 <style>
 @font-face {font-family:Pixel;src:url(data:font/ttf;base64,FONT_DATA) format('truetype');font-display:swap;}
@@ -20,8 +21,10 @@ st.markdown('''
 [data-testid="stHeader"] {background:transparent;}
 .block-container {max-width:1080px;padding-top:3rem;padding-bottom:3rem;}
 .workshop-header {display:flex;align-items:center;justify-content:space-between;gap:24px;margin:0 0 28px;}
+.workshop-brand {display:flex;align-items:center;gap:20px;}
 .workshop-header h1 {font-family:Pixel,monospace;font-size:28px;line-height:1.65;color:#183C4A;padding:0;}
-.workshop-header img {width:340px;max-width:40%;height:auto;}
+.workshop-header .club-logo {width:88px;height:88px;flex-shrink:0;object-fit:contain;}
+.workshop-header .header-art {width:340px;max-width:35%;height:auto;}
 [data-testid="stFileUploader"] section {border:2px solid #183C4A;border-radius:0;background:#F5F0E5;}
 [data-testid="stFileUploader"] label p {font-family:Pixel,monospace;font-size:13px;line-height:1.6;}
 .stButton button, [data-testid="stFileUploader"] button {border:2px solid #183C4A;border-radius:0;box-shadow:3px 3px 0 #183C4A;}
@@ -33,11 +36,13 @@ st.markdown('''
 .prediction-track {height:14px;border:2px solid #183C4A;background:#F5F0E5;}
 .prediction-fill {height:100%;background:#6F8164;}
 .prediction-row:first-of-type .prediction-fill {background:#C65A3A;}
-@media(max-width:640px) {.workshop-header h1{font-size:20px}.workshop-header img{max-width:33%}.block-container{padding-top:2rem}.prediction-title{font-size:18px}}
+@media(max-width:640px) {.workshop-header h1{font-size:18px}.workshop-brand{gap:12px}.workshop-header .club-logo{width:64px;height:64px}.workshop-header .header-art{display:none}.block-container{padding-top:2rem}.prediction-title{font-size:18px}}
 </style>
 '''.replace('FONT_DATA', font), unsafe_allow_html=True)
-st.markdown(f'<div class="workshop-header"><h1>IMAGE<br>CLASSIFIER</h1>'
-            f'<img src="data:image/png;base64,{art}" alt=""></div>', unsafe_allow_html=True)
+st.markdown(f'<div class="workshop-header"><div class="workshop-brand">'
+            f'<img class="club-logo" src="data:image/png;base64,{logo}" alt="SUTD AI Interest Group">'
+            f'<h1>IMAGE<br>CLASSIFIER</h1></div>'
+            f'<img class="header-art" src="data:image/png;base64,{art}" alt=""></div>', unsafe_allow_html=True)
 
 left, right = st.columns(2, gap='large')
 with left:
