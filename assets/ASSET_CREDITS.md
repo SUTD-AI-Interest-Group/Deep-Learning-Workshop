@@ -39,3 +39,15 @@ Use case: scientific-educational. Asset type: landscape classroom illustration, 
 Edit this educational diagram. Keep the entire existing composition, colors, labels, U-shaped navy loss curve, navy start marker, green useful-step marker, red too-large-step marker, axes, pixel style, and all text unchanged. Correct ONLY the small-step endpoint: the blue circular marker currently floats above/right of the navy curve. Move this blue circle LEFT so its center sits exactly ON the navy U-shaped curve at roughly the same vertical level, below the start point. Shorten the blue arrow so it points from the navy start point to this corrected blue circle on the curve. Move the small-step speech bubble pointer so it points precisely at the corrected blue circle. Every colored endpoint must lie on the same navy loss curve. Do not redraw the curve to pass through the old blue point. Do not move any other endpoint. Preserve crisp pixel edges.
 
 Make exactly one correction to this diagram and preserve everything else. The sage-green 'useful step' arrow must start at the navy START dot, NOT at the blue small-step dot. Replace only the green diagonal arrow shaft with a complete straight sage-green arrow from the navy start circle near (327,404) directly to the green bottom circle near (782,864). At its upper part this green line goes through the blank space to the RIGHT of the light-blue arrow, so it must not touch the blue dot. Preserve the U curve, all four dots at their current positions, labels and blue and red arrows unchanged. The final diagram must show three alternative arrows sharing the same navy start point: blue to blue, green directly to green, red to red. It must NOT look like a sequence navy-to-blue-to-green.
+
+## Slide background illustrations
+
+Five original transparent illustrations generated with the built-in image generation tool for the restored ivory, navy, powder-blue, sage and vermilion theme:
+
+- `background_station.png`: coastal station and local train.
+- `background_camera.png`: camera, photographic prints and a potted plant.
+- `background_town.png`: Japanese houses, shopfront and railway crossing.
+- `background_journey.png`: local train on a coastal curve.
+- `background_study.png`: retro computer, books, tea and bonsai.
+
+These are decorative scenery, not dataset samples or model outputs. Full generation prompts are preserved in [background_prompts.json](background_prompts.json).
