@@ -4,7 +4,7 @@
 
 **SUTD AI Interest Group · 2 December 2026 · 3:30–6:00 pm**
 
-Train a dense neural network and a VGG-16 CNN from scratch on CIFAR-10. Explore the data, build a PyTorch pipeline, inspect learning curves, adjust the learning rate, and export a classifier.
+Train a dense neural network and a VGG-16 CNN from scratch on CIFAR-10. Extend the supplied `NeuralNetworkModel` class with your own `DenseNet` and `VGG` child classes, then use the inherited helpers to train, evaluate and export them.
 
 ## Start in Google Colab
 
@@ -24,8 +24,35 @@ The participant notebook intentionally stops at unfinished exercises. All displa
 | File | Purpose |
 |---|---|
 | [participant_copy.ipynb](participant_copy.ipynb) | Eleven guided exercises with complete helper functions |
+| [neural_network_model.py](neural_network_model.py) | Reusable base class, also included in full inside the notebook |
 | [requirements.txt](requirements.txt) | Local environment dependencies |
 | [assets/](assets/) | Workshop illustrations and dataset visualisations |
+
+## One parent, two child classes
+
+```text
+torch.nn.Module
+└── NeuralNetworkModel       supplied utilities
+    ├── DenseNet             fully connected baseline
+    └── VGG                  VGG-16 CIFAR adaptation
+```
+
+Participants implement each child's `__init__()` and `forward()`. Call `super().__init__(...)`, assign layers to `self.network`, then return `self.network(x)` from `forward`. Call `model(x)` to use the network. **DenseNet is our workshop name for the fully connected baseline; it is not the DenseNet CNN architecture.**
+
+The base class contains image display, augmentation, datasets/loaders, shape tracing, parameter counting, training, evaluation, plotting, scheduling, export/reload and prediction utilities. The notebook includes the complete class and runs without downloading a helper module. The `.py` file supports reuse outside notebooks.
+
+After completing a child class:
+
+```python
+model = DenseNet(class_names=labels)
+model.fit(train_loader, val_loader, epochs=6, lr=0.001, device=DEVICE)
+model.acclossgraph()
+result = model.evaluate(test_loader)  # After model choices are fixed.
+path = model.export_model("artifacts/dense_baseline.pt")
+restored, metadata = DenseNet.load_model(path, device=DEVICE)
+```
+
+`fit()` learns weights. PyTorch's `train()` and `eval()` still switch training/evaluation modes. Each `fit()` call starts fresh optimizer state and history; instantiate a new child to restart from random weights. Reload through the matching child class. A VGG checkpoint cannot be loaded as DenseNet.
 
 ## What we build
 
@@ -56,7 +83,7 @@ Training uses random augmentation. Validation and test use deterministic scaling
 
 ## Runtime profiles
 
-Set `PROFILE` near the top of either notebook.
+Set `PROFILE` near the top of the notebook.
 
 | Profile | Train / validation images | Dense / VGG epochs | Use |
 |---|---:|---:|---|
@@ -70,7 +97,7 @@ Batch size defaults to 128. Reduce it to 64 or 32 if GPU memory runs out. `NUM_W
 
 ## Curves, checkpoints and learning rate
 
-`acclossgraph(history)` plots training/validation loss and accuracy. `plotLossAccGraph` is an alias. Epoch metrics are weighted by the number of examples.
+`model.acclossgraph()` plots training/validation loss and accuracy from `model.history`. `model.plotLossAccGraph()` is an alias. Epoch metrics are weighted by the number of examples.
 
 Each run saves a best-validation-loss `.pt` checkpoint, a CSV history and a graph under `artifacts/`. The trainer restores the best checkpoint at the end. The final notebook section explains `ReduceLROnPlateau`, which is already called **after validation once per epoch** during training. It monitors validation loss only.
 
@@ -84,7 +111,7 @@ Each run saves a best-validation-loss `.pt` checkpoint, a CSV history and a grap
 
 In PyTorch, patience 2 permits two bad epochs and reduces on the third. The final demonstration makes this distinction visible without another training run.
 
-The inference checkpoint includes weights, model name, classes, input shape and preprocessing metadata. It does not contain optimizer/scheduler state for exact training continuation. Keep your completed notebook with the checkpoint to recreate the architecture. A reload check compares logits before and after saving.
+The inference checkpoint includes weights, child class, model name, classes, input shape and preprocessing metadata. It does not contain optimizer/scheduler state for exact training continuation. Keep your completed notebook, or the base module plus your child definitions, with the checkpoint. A reload check compares logits before and after saving. The class-based version uses checkpoint format 2; checkpoints from the earlier function-based notebook must be regenerated.
 
 ## Local use
 
@@ -116,6 +143,7 @@ On Windows, activate with `.venv\Scripts\activate`. Open `participant_copy.ipynb
 - [AlexNet paper](https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html).
 - [VGG paper](https://arxiv.org/abs/1409.1556).
 - [PyTorch CrossEntropyLoss](https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html).
+- [PyTorch model classes and forward](https://docs.pytorch.org/tutorials/beginner/basics/buildmodel_tutorial.html).
 - [PyTorch ReduceLROnPlateau](https://docs.pytorch.org/docs/stable/generated/torch.optim.lr_scheduler.ReduceLROnPlateau.html).
 - [Visual asset credits and generation prompts](assets/ASSET_CREDITS.md).
 
