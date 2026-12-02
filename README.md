@@ -25,6 +25,7 @@ The participant notebook intentionally stops at unfinished exercises. All displa
 
 | File | Purpose |
 |---|---|
+| [Workshop slides (PDF)](slides/SUTD_AI_Deep_Learning_Workshop.pdf) | Complete 33-slide workshop deck |
 | [participant_copy.ipynb](participant_copy.ipynb) | Ten guided exercises with complete helper functions |
 | [neural_network_model.py](neural_network_model.py) | Reusable base class, also included in full inside the notebook |
 | [requirements.txt](requirements.txt) | Local environment dependencies |
