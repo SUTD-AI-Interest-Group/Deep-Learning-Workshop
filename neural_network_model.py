@@ -225,20 +225,12 @@ class NeuralNetworkModel(nn.Module):
             result.update(targets=np.array(all_targets), predictions=np.array(all_predictions))
         return result
 
-    @staticmethod
-    def make_scheduler(optimizer, profile='workshop'):
-        long_run = profile == 'full'
-        return torch.optim.lr_scheduler.ReduceLROnPlateau(
-            optimizer, mode='min', factor=0.1 if long_run else 0.5,
-            patience=10 if long_run else 2, threshold=1e-4, threshold_mode='abs',
-            cooldown=5 if long_run else 0, min_lr=0.0 if long_run else 1e-6)
-
     def fit(self, train_loader, val_loader, epochs, lr=1e-3, device=None,
-            profile='workshop', use_scheduler=True, run_config=None):
+            profile='workshop', run_config=None):
         """Train this model, log metrics and restore its best validation checkpoint.
 
-        Each call creates a fresh Adam optimizer and history. To restart from
-        scratch, instantiate a new child model before calling fit().
+        Each call creates a fresh Adam optimizer with a fixed learning rate and
+        a new history. To restart from scratch, instantiate a new child model.
         """
         if epochs < 1:
             raise ValueError('epochs must be at least 1.')
@@ -246,11 +238,10 @@ class NeuralNetworkModel(nn.Module):
         self.artifact_dir.mkdir(parents=True, exist_ok=True)
         criterion = nn.CrossEntropyLoss()
         optimizer = torch.optim.Adam(self.parameters(), lr=lr)
-        scheduler = self.make_scheduler(optimizer, profile) if use_scheduler else None
-        self.history = {k: [] for k in ['loss', 'accuracy', 'val_loss', 'val_accuracy', 'lr', 'lr_next', 'seconds']}
+        self.history = {k: [] for k in ['loss', 'accuracy', 'val_loss', 'val_accuracy', 'lr', 'seconds']}
         self.run_config = dict(run_config or {})
         self.run_config.update(profile=profile, epochs=epochs, lr=lr,
-                               batch_size=train_loader.batch_size, scheduler=use_scheduler)
+                               batch_size=train_loader.batch_size)
         self.best_val_loss, self.best_epoch = float('inf'), None
         best_path = self.artifact_dir / f'{self.model_name}_best.pt'
         for epoch in range(1, epochs + 1):
@@ -260,11 +251,8 @@ class NeuralNetworkModel(nn.Module):
             val = self.evaluate(val_loader, criterion)
             if not math.isfinite(train_loss) or not math.isfinite(val['loss']):
                 raise ValueError('Non-finite loss: inspect the data and learning rate.')
-            if scheduler is not None:
-                scheduler.step(val['loss'])
             elapsed = time.perf_counter() - start
-            values = [train_loss, train_acc, val['loss'], val['accuracy'], lr_used,
-                      optimizer.param_groups[0]['lr'], elapsed]
+            values = [train_loss, train_acc, val['loss'], val['accuracy'], lr_used, elapsed]
             for key, value in zip(self.history, values):
                 self.history[key].append(float(value))
             if val['loss'] < self.best_val_loss:

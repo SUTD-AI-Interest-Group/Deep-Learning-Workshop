@@ -23,7 +23,7 @@ The participant notebook intentionally stops at unfinished exercises. All displa
 
 | File | Purpose |
 |---|---|
-| [participant_copy.ipynb](participant_copy.ipynb) | Eleven guided exercises with complete helper functions |
+| [participant_copy.ipynb](participant_copy.ipynb) | Ten guided exercises with complete helper functions |
 | [neural_network_model.py](neural_network_model.py) | Reusable base class, also included in full inside the notebook |
 | [requirements.txt](requirements.txt) | Local environment dependencies |
 | [assets/](assets/) | Workshop illustrations and dataset visualisations |
@@ -39,7 +39,7 @@ torch.nn.Module
 
 Participants implement each child's `__init__()` and `forward()`. Call `super().__init__(...)`, assign layers to `self.network`, then return `self.network(x)` from `forward`. Call `model(x)` to use the network. **DenseNet is our workshop name for the fully connected baseline; it is not the DenseNet CNN architecture.**
 
-The base class contains image display, augmentation, datasets/loaders, shape tracing, parameter counting, training, evaluation, plotting, scheduling, export/reload and prediction utilities. The notebook includes the complete class and runs without downloading a helper module. The `.py` file supports reuse outside notebooks.
+The base class contains image display, augmentation, datasets/loaders, shape tracing, parameter counting, training, evaluation, plotting, export/reload and prediction utilities. The notebook includes the complete class and runs without downloading a helper module. The `.py` file supports reuse outside notebooks.
 
 After completing a child class:
 
@@ -64,7 +64,7 @@ restored, metadata = DenseNet.load_model(path, device=DEVICE)
 
 Five convolution blocks with **2, 2, 3, 3, 3** convolutions and **64, 128, 256, 512, 512** channels. Each block ends in max pooling. A smaller classifier uses `512 → 512 → 512 → 10`. The model has **13 convolutional + 3 linear layers**, and **15,249,354 trainable parameters**. Batch normalisation follows each convolution. The classifier and input size differ from original ImageNet VGG-16.
 
-Both networks start with random weights. Exactly these two models are trained. The final scheduler demonstration uses one scalar parameter and illustrative losses; it does not train another model.
+Both networks start with random weights. Exactly these two models are trained.
 
 ## Data pipeline
 
@@ -99,19 +99,11 @@ Batch size defaults to 128. Reduce it to 64 or 32 if GPU memory runs out. `NUM_W
 
 `model.acclossgraph()` plots training/validation loss and accuracy from `model.history`. `model.plotLossAccGraph()` is an alias. Epoch metrics are weighted by the number of examples.
 
-Each run saves a best-validation-loss `.pt` checkpoint, a CSV history and a graph under `artifacts/`. The trainer restores the best checkpoint at the end. The final notebook section explains `ReduceLROnPlateau`, which is already called **after validation once per epoch** during training. It monitors validation loss only.
+Each run saves a best-validation-loss `.pt` checkpoint, a CSV history and a graph under `artifacts/`. The trainer restores the best checkpoint at the end.
 
-| Setting | Quick / workshop | Full |
-|---|---:|---:|
-| factor | 0.5 | 0.1 |
-| patience | 2 | 10 |
-| absolute threshold | 0.0001 | 0.0001 |
-| cooldown | 0 | 5 |
-| min_lr | 0.000001 | 0 |
+Adam uses a fixed learning rate of **0.001** throughout each run. For follow-up experiments, choose a different `LEARNING_RATE` before creating and training a fresh model, then compare validation results.
 
-In PyTorch, patience 2 permits two bad epochs and reduces on the third. The final demonstration makes this distinction visible without another training run.
-
-The inference checkpoint includes weights, child class, model name, classes, input shape and preprocessing metadata. It does not contain optimizer/scheduler state for exact training continuation. Keep your completed notebook, or the base module plus your child definitions, with the checkpoint. A reload check compares logits before and after saving. The class-based version uses checkpoint format 2; checkpoints from the earlier function-based notebook must be regenerated.
+The inference checkpoint includes weights, child class, model name, classes, input shape and preprocessing metadata. It does not contain optimizer state for exact training continuation. Keep your completed notebook, or the base module plus your child definitions, with the checkpoint. A reload check compares logits before and after saving. The class-based version uses checkpoint format 2; checkpoints from the earlier function-based notebook must be regenerated.
 
 ## Local use
 
@@ -144,7 +136,6 @@ On Windows, activate with `.venv\Scripts\activate`. Open `participant_copy.ipynb
 - [VGG paper](https://arxiv.org/abs/1409.1556).
 - [PyTorch CrossEntropyLoss](https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html).
 - [PyTorch model classes and forward](https://docs.pytorch.org/tutorials/beginner/basics/buildmodel_tutorial.html).
-- [PyTorch ReduceLROnPlateau](https://docs.pytorch.org/docs/stable/generated/torch.optim.lr_scheduler.ReduceLROnPlateau.html).
 - [Visual asset credits and generation prompts](assets/ASSET_CREDITS.md).
 
 Dataset files and trained weights are not committed to this repository. The participant notebook contains exercise scaffolding and complete helpers, without fabricated training outputs.
