@@ -10,4 +10,4 @@ artifacts/
 *.onnx
 .DS_Store
 .pytest_cache/
-.streamlit/secrets.toml
+**/.streamlit/secrets.toml

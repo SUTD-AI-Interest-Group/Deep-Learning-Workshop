@@ -54,7 +54,7 @@ These are decorative scenery, not dataset samples or model outputs. Full generat
 
 ## Application font
 
-The Streamlit app bundles [Press Start 2P](https://github.com/google/fonts/tree/main/ofl/pressstart2p) from Google Fonts. Its SIL Open Font License is included in [fonts/OFL.txt](fonts/OFL.txt). The app reuses `background_camera.png` from the slide artwork.
+The Streamlit app bundles [Press Start 2P](https://github.com/google/fonts/tree/main/ofl/pressstart2p) from Google Fonts. Its SIL Open Font License is included in [the app's font directory](../streamlit-app/assets/fonts/OFL.txt). The app reuses `background_camera.png` from the slide artwork.
 
 ## Club logo
 

@@ -10,10 +10,11 @@ from inference import load_image_upload, load_model_upload
 
 
 ROOT = Path(__file__).resolve().parent
-st.set_page_config(page_title='SUTD AI · Image classifier', page_icon=str(ROOT / 'assets/sutd-ai-logo.png'), layout='wide')
+SHARED_ASSETS = ROOT.parent / 'assets'
+st.set_page_config(page_title='SUTD AI · Image classifier', page_icon=str(SHARED_ASSETS / 'sutd-ai-logo.png'), layout='wide')
 font = base64.b64encode((ROOT / 'assets/fonts/PressStart2P-Regular.ttf').read_bytes()).decode()
-art = base64.b64encode((ROOT / 'assets/background_camera.png').read_bytes()).decode()
-logo = base64.b64encode((ROOT / 'assets/sutd-ai-logo.png').read_bytes()).decode()
+art = base64.b64encode((SHARED_ASSETS / 'background_camera.png').read_bytes()).decode()
+logo = base64.b64encode((SHARED_ASSETS / 'sutd-ai-logo.png').read_bytes()).decode()
 st.markdown('''
 <style>
 @font-face {font-family:Pixel;src:url(data:font/ttf;base64,FONT_DATA) format('truetype');font-display:swap;}

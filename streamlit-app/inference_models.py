@@ -1,5 +1,11 @@
 """Runtime architectures matching the participant notebook exports."""
+from pathlib import Path
+import sys
+
 from torch import nn
+
+# Reuse the workshop's base class when the app is launched from this subdirectory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from neural_network_model import NeuralNetworkModel
 
 
