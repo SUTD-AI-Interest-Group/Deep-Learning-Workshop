@@ -1,13 +1,15 @@
 """Shared CIFAR-10 workshop utilities. Subclass this module to define a network."""
 from pathlib import Path
+import json
 import math
 import random
 import time
+import zipfile
 
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-from PIL import Image
+from PIL import Image, ImageOps
 import torch
 from torch import nn
 from torch.utils.data import Dataset, DataLoader, Subset
@@ -293,7 +295,10 @@ class NeuralNetworkModel(nn.Module):
     plotLossAccGraph = acclossgraph
 
     def export_model(self, path=None):
+        """Save weights and inference metadata as a workshop .pt or .h5 file."""
         path = Path(path) if path is not None else self.artifact_dir / f'{self.model_name}.pt'
+        if path.suffix.lower() not in {'.pt', '.h5'}:
+            raise ValueError('Choose a .pt or .h5 export filename.')
         path.parent.mkdir(parents=True, exist_ok=True)
         payload = {
             'format_version': 2, 'model_class': type(self).__name__, 'model_name': self.model_name,
@@ -303,35 +308,138 @@ class NeuralNetworkModel(nn.Module):
             'torch_version': str(torch.__version__), 'config': dict(self.run_config),
             'best_epoch': self.best_epoch, 'best_val_loss': self.best_val_loss,
         }
-        torch.save(payload, path)
+        if path.suffix.lower() == '.pt':
+            torch.save(payload, path)
+        else:
+            import h5py
+            metadata = {k: v for k, v in payload.items() if k != 'model_state_dict'}
+            with h5py.File(path, 'w') as h5:
+                h5.attrs['workshop_metadata'] = json.dumps(metadata, allow_nan=False)
+                weights = h5.create_group('model_state_dict')
+                for name, tensor in payload['model_state_dict'].items():
+                    weights.create_dataset(name, data=tensor.numpy())
         return path
 
     @classmethod
-    def load_model(cls, path, device=None):
-        """Use the matching child: DenseNet.load_model(path) or VGG.load_model(path)."""
-        checkpoint = torch.load(path, map_location='cpu', weights_only=True)
-        if checkpoint.get('format_version') != 2 or checkpoint.get('model_class') != cls.__name__:
+    def validate_checkpoint_metadata(cls, checkpoint):
+        if not isinstance(checkpoint, dict) or checkpoint.get('format_version') != 2:
+            raise ValueError('Use a .pt or .h5 exported with model.export_model().')
+        classes = checkpoint.get('classes')
+        if (not isinstance(classes, list) or len(classes) != 10
+                or any(not isinstance(x, str) for x in classes)
+                or set(classes) != set(cls.CLASS_NAMES)):
+            raise ValueError('The export must contain the ten CIFAR-10 class names.')
+        if checkpoint.get('input_shape') != [3, 32, 32]:
+            raise ValueError('The model input must be [3, 32, 32].')
+        prep = checkpoint.get('preprocessing', {})
+        if (not isinstance(prep, dict) or prep.get('scale') != 'divide_by_255'
+                or prep.get('mean_std_normalization') is not False):
+            raise ValueError('The export preprocessing does not match this workshop.')
+        if not isinstance(checkpoint.get('config', {}), dict):
+            raise ValueError('Invalid export configuration.')
+
+    @classmethod
+    def read_checkpoint(cls, source, file_format=None):
+        """Read a path or uploaded file-like object; never load pickled model code."""
+        if isinstance(source, (str, Path)):
+            path = Path(source)
+            with path.open('rb') as stream:
+                return cls.read_checkpoint(stream, file_format or path.suffix)
+        suffix = (file_format or Path(getattr(source, 'name', '')).suffix).lower()
+        if suffix not in {'.pt', '.h5'}:
+            raise ValueError('Choose a .pt or .h5 workshop export.')
+        source.seek(0, 2)
+        if source.tell() > 200 * 1024**2:
+            raise ValueError('Model files must be smaller than 200 MB.')
+        source.seek(0)
+        if suffix == '.pt':
+            if zipfile.is_zipfile(source):
+                with zipfile.ZipFile(source) as archive:
+                    if sum(x.file_size for x in archive.infolist()) > 256 * 1024**2:
+                        raise ValueError('The checkpoint is too large when unpacked.')
+            source.seek(0)
+            checkpoint = torch.load(source, map_location='cpu', weights_only=True)
+        else:
+            import h5py
+            with h5py.File(source, 'r') as h5:
+                raw = h5.attrs.get('workshop_metadata')
+                if not isinstance(raw, str) or len(raw) > 65536:
+                    raise ValueError('This HDF5 file is not a workshop export.')
+                checkpoint = json.loads(raw)
+                cls.validate_checkpoint_metadata(checkpoint)
+                if not isinstance(h5.get('model_state_dict', getlink=True), h5py.HardLink):
+                    raise ValueError('Missing embedded model weights.')
+                weights = h5['model_state_dict']
+                if not isinstance(weights, h5py.Group) or not 1 <= len(weights) <= 256:
+                    raise ValueError('Invalid model weights group.')
+                total_bytes = 0
+                for name in weights:
+                    if not isinstance(weights.get(name, getlink=True), h5py.HardLink):
+                        raise ValueError('Weights must be embedded datasets.')
+                    data = weights[name]
+                    if (not isinstance(data, h5py.Dataset) or data.is_virtual or data.external
+                            or data.dtype.kind not in 'fiu' or data.ndim > 4):
+                        raise ValueError('Invalid weight dataset.')
+                    total_bytes += data.size * data.dtype.itemsize
+                    if total_bytes > 256 * 1024**2:
+                        raise ValueError('The checkpoint weights are too large.')
+                checkpoint['model_state_dict'] = {
+                    name: torch.from_numpy(np.asarray(weights[name][()])) for name in weights
+                }
+        cls.validate_checkpoint_metadata(checkpoint)
+        if not isinstance(checkpoint.get('model_state_dict'), dict):
+            raise ValueError('The export has no model_state_dict.')
+        return checkpoint
+
+    @classmethod
+    def from_checkpoint(cls, checkpoint, device=None, artifact_dir='artifacts'):
+        cls.validate_checkpoint_metadata(checkpoint)
+        if checkpoint.get('model_class') != cls.__name__ or checkpoint.get('model_name') != cls.model_name:
             raise ValueError(f'Checkpoint belongs to {checkpoint.get("model_class")}; use that child class to load it.')
-        model = cls(class_names=checkpoint['classes'], artifact_dir=Path(path).parent)
-        model.load_state_dict(checkpoint['model_state_dict'])
-        model.run_config = checkpoint['config']
-        model.best_epoch = checkpoint['best_epoch']
-        model.best_val_loss = checkpoint['best_val_loss']
+        model = cls(class_names=checkpoint['classes'], artifact_dir=artifact_dir)
+        state = checkpoint.get('model_state_dict', {})
+        expected = model.state_dict()
+        if not isinstance(state, dict) or set(state) != set(expected):
+            raise ValueError('Weights do not match the workshop model architecture.')
+        for name, reference in expected.items():
+            value = state[name]
+            if (not isinstance(value, torch.Tensor) or value.layout != torch.strided
+                    or value.shape != reference.shape or value.dtype != reference.dtype):
+                raise ValueError(f'Invalid shape or dtype for {name}.')
+            if value.is_floating_point() and not torch.isfinite(value).all():
+                raise ValueError(f'Non-finite weights in {name}.')
+        model.load_state_dict(state, strict=True)
+        model.run_config = checkpoint.get('config', {})
+        model.best_epoch = checkpoint.get('best_epoch')
+        model.best_val_loss = checkpoint.get('best_val_loss')
         return model.to(cls.choose_device() if device is None else device).eval(), checkpoint
+
+    @classmethod
+    def load_model(cls, path, device=None):
+        """Use the matching child with either a .pt or .h5 workshop export."""
+        return cls.from_checkpoint(cls.read_checkpoint(path), device=device,
+                                   artifact_dir=Path(path).parent)
+
+    @staticmethod
+    def prepare_image(image):
+        if isinstance(image, (str, Path)):
+            with Image.open(image) as opened:
+                image = ImageOps.exif_transpose(opened).convert('RGB')
+        if isinstance(image, np.ndarray):
+            image = Image.fromarray(image)
+        return ImageOps.exif_transpose(image).convert('RGB').resize((32, 32), Image.Resampling.BILINEAR)
 
     @torch.inference_mode()
     def predict_image(self, image, top_k=3):
-        if isinstance(image, (str, Path)):
-            with Image.open(image) as opened:
-                image = opened.convert('RGB')
-        if isinstance(image, np.ndarray):
-            image = Image.fromarray(image)
-        image = image.convert('RGB').resize((32, 32), Image.Resampling.BILINEAR)
-        x = TF.to_tensor(image).unsqueeze(0).to(self.device)
+        if not isinstance(top_k, int) or not 1 <= top_k <= self.num_classes:
+            raise ValueError('top_k must be between 1 and the number of classes.')
+        x = TF.to_tensor(self.prepare_image(image)).unsqueeze(0).to(self.device)
         was_training = self.training
         try:
             self.eval()
             probabilities = self(x).softmax(dim=1)[0].cpu()
+            if not torch.isfinite(probabilities).all():
+                raise ValueError('The model produced non-finite predictions.')
         finally:
             self.train(was_training)
         top = probabilities.topk(min(top_k, self.num_classes))

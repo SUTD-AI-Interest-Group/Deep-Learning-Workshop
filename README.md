@@ -26,7 +26,38 @@ The participant notebook intentionally stops at unfinished exercises. All displa
 | [participant_copy.ipynb](participant_copy.ipynb) | Ten guided exercises with complete helper functions |
 | [neural_network_model.py](neural_network_model.py) | Reusable base class, also included in full inside the notebook |
 | [requirements.txt](requirements.txt) | Local environment dependencies |
+| [streamlit_app.py](streamlit_app.py) | Upload model weights and classify an image |
+| [inference_models.py](inference_models.py) | Runtime architectures matching the two notebook models |
 | [assets/](assets/) | Workshop illustrations and dataset visualisations |
+
+## Test your model in Streamlit
+
+Export your selected model from the notebook. Choose either extension:
+
+```python
+final_path = selected_model.export_model("artifacts/cifar10_classifier.pt")
+# Or:
+final_path = selected_model.export_model("artifacts/cifar10_classifier.h5")
+```
+
+Set `DOWNLOAD_MODEL = True` in the notebook's final upload/download cell to download the file from Colab.
+
+On your computer, clone this repository, open a terminal inside it, and run:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-app.txt
+streamlit run streamlit_app.py
+```
+
+On Windows, activate with `.venv\Scripts\activate`. Open the local URL printed by Streamlit, upload your `.pt` or `.h5`, upload a PNG/JPEG/WebP image, and select **Predict**. The app detects DenseNet or VGG automatically and shows the three highest class probabilities. Inference runs on CPU; no GPU or dataset download is needed.
+
+Both formats contain the same PyTorch weights and inference metadata. `.h5` is the workshop's HDF5 container, not a Keras model conversion. Use files produced by `export_model()`; a bare state dictionary has no architecture, class-order or preprocessing metadata. Existing format-2 `.pt` workshop exports remain supported.
+
+The app corrects image orientation, converts to RGB, resizes to 32 × 32 with bilinear interpolation, scales pixels by 255, and uses evaluation mode. The model always chooses among CIFAR-10's ten classes; its probabilities are not calibrated confidence guarantees for arbitrary photos.
+
+Model uploads are limited to 200 MB; images to 10 MB and 20 megapixels. Uploaded files stay in the current app session.
 
 ## One parent, two child classes
 
@@ -103,7 +134,7 @@ Each run saves a best-validation-loss `.pt` checkpoint, a CSV history and a grap
 
 Adam uses a fixed learning rate of **0.001** throughout each run. For follow-up experiments, choose a different `LEARNING_RATE` before creating and training a fresh model, then compare validation results.
 
-The inference checkpoint includes weights, child class, model name, classes, input shape and preprocessing metadata. It does not contain optimizer state for exact training continuation. Keep your completed notebook, or the base module plus your child definitions, with the checkpoint. A reload check compares logits before and after saving. The class-based version uses checkpoint format 2; checkpoints from the earlier function-based notebook must be regenerated.
+The inference checkpoint includes weights, child class, model name, classes, input shape and preprocessing metadata. It does not contain optimizer state for exact training continuation. Both `.pt` and `.h5` load through the matching child's `load_model()`. Keep your completed notebook, or the base module plus your child definitions, with the checkpoint. A reload check compares logits before and after saving. The class-based version uses checkpoint format 2; checkpoints from the earlier function-based notebook must be regenerated.
 
 ## Local use
 
@@ -129,6 +160,15 @@ On Windows, activate with `.venv\Scripts\activate`. Open `participant_copy.ipynb
 | November | AI Agents with CrewAI Workshop |
 | December | Deep-Learning Workshop — final workshop of this series |
 
+## Local checks
+
+To run the export and app checks locally:
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest tests/test_inference.py -q
+```
+
 ## References and credits
 
 - [CIFAR-10 dataset and original technical report](https://www.cs.toronto.edu/~kriz/cifar.html), Alex Krizhevsky, Vinod Nair and Geoffrey Hinton.
@@ -137,5 +177,8 @@ On Windows, activate with `.venv\Scripts\activate`. Open `participant_copy.ipynb
 - [PyTorch CrossEntropyLoss](https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html).
 - [PyTorch model classes and forward](https://docs.pytorch.org/tutorials/beginner/basics/buildmodel_tutorial.html).
 - [Visual asset credits and generation prompts](assets/ASSET_CREDITS.md).
+- [PyTorch checkpoint loading](https://docs.pytorch.org/docs/stable/generated/torch.load.html).
+- [h5py datasets](https://docs.h5py.org/en/stable/high/dataset.html).
+- [Streamlit file uploads](https://docs.streamlit.io/develop/api-reference/widgets/st.file_uploader).
 
 Dataset files and trained weights are not committed to this repository. The participant notebook contains exercise scaffolding and complete helpers, without fabricated training outputs.

@@ -51,3 +51,7 @@ Five original transparent illustrations generated with the built-in image genera
 - `background_study.png`: retro computer, books, tea and bonsai.
 
 These are decorative scenery, not dataset samples or model outputs. Full generation prompts are preserved in [background_prompts.json](background_prompts.json).
+
+## Application font
+
+The Streamlit app bundles [Press Start 2P](https://github.com/google/fonts/tree/main/ofl/pressstart2p) from Google Fonts. Its SIL Open Font License is included in [fonts/OFL.txt](fonts/OFL.txt). The app reuses `background_camera.png` from the slide artwork.

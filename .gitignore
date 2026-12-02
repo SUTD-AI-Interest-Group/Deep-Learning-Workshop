@@ -4,6 +4,10 @@ __pycache__/
 data/
 artifacts/
 *.pt
+*.h5
+*.hdf5
 *.pth
 *.onnx
 .DS_Store
+.pytest_cache/
+.streamlit/secrets.toml
